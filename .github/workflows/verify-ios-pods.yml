@@ -1,4 +1,4 @@
-name: Verify ONNX Runtime pod install
+name: Verify ONNX Runtime pods
 
 on:
   workflow_dispatch:
@@ -10,9 +10,9 @@ permissions:
   contents: read
 
 jobs:
-  pod-install:
+  verify:
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - name: Check out repository
@@ -23,14 +23,33 @@ jobs:
 
       - name: Create minimal Xcode project
         run: |
+          cat > main.m <<'OBJC'
+          #import <Foundation/Foundation.h>
+          #import <onnxruntime.h>
+
+          int main(int argc, char *argv[]) {
+            @autoreleasepool {
+              NSError *error = nil;
+              ORTEnv *env = [[ORTEnv alloc] initWithLoggingLevel:ORTLoggingLevelWarning error:&error];
+              return env != nil ? 0 : 1;
+            }
+          }
+          OBJC
           ruby -e '
             require "xcodeproj"
             project = Xcodeproj::Project.new("App.xcodeproj")
             target = project.new_target(:application, "App", :ios, "16.4")
+            group = project.main_group.new_group("App")
+            file = group.new_file("main.m")
+            target.add_file_references([file])
             target.build_configurations.each do |config|
               config.build_settings["PRODUCT_BUNDLE_IDENTIFIER"] = "dev.ort.verify"
               config.build_settings["GENERATE_INFOPLIST_FILE"] = "YES"
             end
+            scheme = Xcodeproj::XCScheme.new
+            scheme.add_build_target(target)
+            scheme.set_launch_target(target)
+            scheme.save_as(project.path, "App", true)
             project.save
           '
 
@@ -51,3 +70,14 @@ jobs:
           test -d Pods/onnxruntime-c/onnxruntime.xcframework
           test -d Pods/onnxruntime-objc/objectivec
           echo "clean pod install verified"
+
+      - name: Build app with ONNX Runtime
+        run: |
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
