@@ -46,12 +46,14 @@ example/ios/Pods
 # Ruby
 example/vendor/
 
-# node.js
-#
+# Node
 node_modules/
 npm-debug.log
 yarn-debug.log
 yarn-error.log
+internal/onnxruntime/.cache/
+internal/onnxruntime/.build/
+internal/onnxruntime/dist/
 
 # Expo
 .expo/*

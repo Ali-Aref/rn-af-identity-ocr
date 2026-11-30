@@ -84,4 +84,5 @@ This is **not** liveness detection, face matching, or anti-spoofing — only on-
 ## See also
 
 - [README.md](../README.md) — install, scan APIs, face validation, troubleshooting
+- [ONNX_RUNTIME.md](ONNX_RUNTIME.md) — pinned iOS ONNX Runtime 1.20.0 pods, provenance, migration
 - [assets/models/README.md](../assets/models/README.md)

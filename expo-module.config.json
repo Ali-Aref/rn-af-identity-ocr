@@ -1,7 +1,8 @@
 {
   "platforms": ["apple", "android"],
   "apple": {
-    "modules": ["RnAfIdentityOcrModule"]
+    "modules": ["RnAfIdentityOcrModule"],
+    "podspecPath": "ios/RnAfIdentityOcr.podspec"
   },
   "android": {
     "modules": ["expo.modules.rnafidentityocr.RnAfIdentityOcrModule"]

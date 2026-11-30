@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name           = 'RnAfIdentityOcr'
-  s.version        = '0.1.7'
+  s.version        = '0.1.9'
   s.summary        = 'On-device OCR for Afghan identity documents (ML Kit/Vision + PP-OCR)'
   s.description    = 'Latin OCR via Vision and Arabic-script OCR via PP-OCRv5 ONNX, with optional B&W preprocess'
   s.author         = 'Ali Aref'
@@ -14,7 +14,9 @@ Pod::Spec.new do |s|
   s.license        = 'MIT'
 
   s.dependency 'ExpoModulesCore'
-  s.dependency 'onnxruntime-objc', '~> 1.20.0'
+  # Resolved by the Podfile entry added in app.plugin.js, which points at the
+  # checksum-pinned ios/onnxruntime-objc.podspec shipped in this package.
+  s.dependency 'onnxruntime-objc', '1.20.0'
 
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',

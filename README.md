@@ -45,6 +45,8 @@ npx expo run:ios
 
 Bundled assets: PP-OCR det + arabic rec ONNX models (~12 MB) and charset dict. Latin models come from ML Kit / system Vision. Face detection uses ML Kit Face Detection on Android (~6 MB bundled model) and Apple Vision on iOS.
 
+The iOS ONNX Runtime 1.20.0 CocoaPods archives are pinned and checksum-verified by this package; no app-level fetch script, vendor directory, or EAS hook is needed. See [docs/ONNX_RUNTIME.md](docs/ONNX_RUNTIME.md) for provenance and release details.
+
 ---
 
 ## Quick start
@@ -216,6 +218,7 @@ Pick a document type, then Gallery or Camera, then **Scan**. The result shows th
 | Missing PP-OCR models | Ensure `android/.../assets/models/` and `ios/models/` are present; rebuild native |
 | Poor OCR with B&W | Leave default (`manipulateColors` off) or pass `{ manipulateColors: false }` |
 | Could not load/decode image | Use `file://` / `content://` from a picker |
+| `SSL: no alternative certificate subject name matches ... download.onnxruntime.ai` or 404 for `pod-archive-onnxruntime-*` | Upgrade to `rn-af-identity-ocr` 0.1.9+, remove app-level ONNX fetch/vendor workarounds, then `npx expo prebuild --clean` and reinstall pods. See [docs/ONNX_RUNTIME.md](docs/ONNX_RUNTIME.md#migrating-from-the-temporary-app-level-workaround). |
 | No face detected on a clear selfie | Use front camera, good lighting; lower `minConfidence` on iOS if needed |
 | `property is not writable` | Clear Metro cache; example metro pins a single Expo singleton |
 
@@ -233,9 +236,14 @@ Repo: [Ali-Aref/rn-af-identity-ocr](https://github.com/Ali-Aref/rn-af-identity-o
 
 ### Publish (npm)
 
+The iOS pods download checksum-pinned archives from the GitHub release tagged
+`ort-1.20.0`. Create that release first; see
+[docs/ONNX_RUNTIME.md](docs/ONNX_RUNTIME.md#release-checklist).
+
 ```bash
+node internal/onnxruntime/assemble.js   # verify pinned archives (no --update)
 npm login
-pnpm pack --dry-run   # verify allowlist (build + android/src + ios; no src/)
+pnpm pack --dry-run   # verify allowlist (build + android/src + ios + plugin + docs; no src/)
 pnpm publish
 ```
 

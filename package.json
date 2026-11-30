@@ -1,6 +1,6 @@
 {
   "name": "rn-af-identity-ocr",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "On-device Expo OCR for Afghan identity documents (ML Kit/Vision + PP-OCR, optional B&W preprocess)",
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -12,6 +12,7 @@
     "android/proguard-rules.pro",
     "android/src",
     "ios",
+    "docs/ONNX_RUNTIME.md",
     "app.plugin.js",
     "expo-module.config.json"
   ],
@@ -24,6 +25,7 @@
     "prepack": "node internal/module_scripts/prepare.js",
     "open:ios": "node internal/module_scripts/open-ios.js",
     "open:android": "node internal/module_scripts/open-android.js",
+    "onnx:assemble": "node internal/onnxruntime/assemble.js",
     "pack:check": "npm pack --dry-run"
   },
   "keywords": [
