@@ -1,0 +1,53 @@
+name: Verify ONNX Runtime pod install
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/verify-ios-pods.yml
+
+permissions:
+  contents: read
+
+jobs:
+  pod-install:
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install CocoaPods
+        run: sudo gem install cocoapods --no-document
+
+      - name: Create minimal Xcode project
+        run: |
+          ruby -e '
+            require "xcodeproj"
+            project = Xcodeproj::Project.new("App.xcodeproj")
+            target = project.new_target(:application, "App", :ios, "16.4")
+            target.build_configurations.each do |config|
+              config.build_settings["PRODUCT_BUNDLE_IDENTIFIER"] = "dev.ort.verify"
+              config.build_settings["GENERATE_INFOPLIST_FILE"] = "YES"
+            end
+            project.save
+          '
+
+      - name: Install pods from the public release
+        run: |
+          cat > Podfile <<'RUBY'
+          platform :ios, '16.4'
+          target 'App' do
+            pod 'onnxruntime-c', :podspec => File.expand_path('ios/onnxruntime-c.podspec', __dir__)
+            pod 'onnxruntime-objc', :podspec => File.expand_path('ios/onnxruntime-objc.podspec', __dir__)
+          end
+          RUBY
+          pod install --verbose
+
+      - name: Assert installed sources
+        run: |
+          grep -E '^  - onnxruntime-(c|objc) \(1\.20\.0\)' Podfile.lock
+          test -d Pods/onnxruntime-c/onnxruntime.xcframework
+          test -d Pods/onnxruntime-objc/objectivec
+          echo "clean pod install verified"
