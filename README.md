@@ -218,7 +218,7 @@ Pick a document type, then Gallery or Camera, then **Scan**. The result shows th
 | Missing PP-OCR models | Ensure `android/.../assets/models/` and `ios/models/` are present; rebuild native |
 | Poor OCR with B&W | Leave default (`manipulateColors` off) or pass `{ manipulateColors: false }` |
 | Could not load/decode image | Use `file://` / `content://` from a picker |
-| `SSL: no alternative certificate subject name matches ... download.onnxruntime.ai` or 404 for `pod-archive-onnxruntime-*` | Upgrade to `rn-af-identity-ocr` 0.1.9+, remove app-level ONNX fetch/vendor workarounds, then `npx expo prebuild --clean` and reinstall pods. See [docs/ONNX_RUNTIME.md](docs/ONNX_RUNTIME.md#migrating-from-the-temporary-app-level-workaround). |
+| `SSL: no alternative certificate subject name matches ... download.onnxruntime.ai` or 404 for `pod-archive-onnxruntime-*` | Upgrade to `rn-af-identity-ocr` 0.1.10+, remove app-level ONNX fetch/vendor workarounds, then `npx expo prebuild --clean` and reinstall pods. See [docs/ONNX_RUNTIME.md](docs/ONNX_RUNTIME.md#migrating-from-the-temporary-app-level-workaround). |
 | No face detected on a clear selfie | Use front camera, good lighting; lower `minConfidence` on iOS if needed |
 | `property is not writable` | Clear Metro cache; example metro pins a single Expo singleton |
 

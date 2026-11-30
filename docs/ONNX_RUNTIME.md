@@ -1,7 +1,7 @@
 # iOS ONNX Runtime distribution (1.20.0)
 
 `rn-af-identity-ocr` needs the ONNX Runtime Objective-C/C++ pods for PP-OCRv5
-Arabic-script recognition on iOS. Since version **0.1.9** the package ships its
+Arabic-script recognition on iOS. Since version **0.1.10** the package ships its
 own `onnxruntime-c` and `onnxruntime-objc` podspecs, pointing at SHA-256-pinned
 archives hosted in this repository's GitHub releases. Consumers do **not** need
 an app-level config plugin, fetch script, EAS hook, vendor directory, or
@@ -37,8 +37,13 @@ verified inputs rather than trusting an arbitrary mirror.
 | `ios/onnxruntime-objc.podspec` | Same pod name/version/API as upstream, `source` points at our pinned Objective-C archive. |
 | `app.plugin.js` | Adds `pod 'onnxruntime-c', :podspec => …` and `pod 'onnxruntime-objc', :podspec => …` to the iOS Podfile. Idempotent across prebuilds. |
 | `expo-module.config.json` | `apple.podspecPath` limits Expo autolinking to the main pod, so the two dependency podspecs are not autolinked as local source pods. |
-| `internal/onnxruntime/assemble.js` | Reproducible archive assembly and checksum verification (repo-only, not published). |
-| `internal/onnxruntime/ort-1.20.0.json` | Pinned inputs, source file hashes, output hashes. |
+| `internal/onnxruntime/assemble.js` | Reproducible archive assembly and checksum verification (shipped for audit/reproduction; not loaded at runtime). |
+| `internal/onnxruntime/ort-1.20.0.json` | Pinned inputs, source file hashes, output hashes (shipped for audit/reproduction). |
+
+0.1.10 was the first published release with this distribution, but its main
+podspec still reported `0.1.9`. **0.1.11** aligns `package.json`, the iOS
+podspec, and the Android library version; the two ONNX Runtime podspecs remain
+version 1.20.0. The version mismatch did not affect ORT resolution.
 
 Using `:podspec` instead of `:path` is required: CocoaPods ignores
 `spec.source` for local path pods, so `:path` would try to compile a pod that
@@ -165,7 +170,7 @@ gitignored.
    files match the SHA-256 values above.
 4. `pnpm pack`/`npm pack`; confirm the tarball contains `app.plugin.js`,
    `expo-module.config.json`, both ORT podspecs, the main podspec, `ios/models`,
-   `docs/ONNX_RUNTIME.md`, and `LICENSE`.
+   `docs/ONNX_RUNTIME.md`, the assembly script/manifest, and `LICENSE`.
 5. Publish the npm version only after approval. The GitHub assets must exist
    before the npm release, because `pod install` downloads them.
 6. Smoke-test a clean consumer app (prebuild, `pod install`, iOS build,
@@ -177,7 +182,7 @@ manifest, and release a new npm version. Do not reuse `ort-1.20.0`.
 
 ## Migrating from the temporary app-level workaround
 
-After upgrading to `rn-af-identity-ocr@0.1.9`:
+After upgrading to `rn-af-identity-ocr@0.1.10` or later:
 
 1. Remove the app-level ONNX config plugin from `app.json` / `app.config.*`
    (the entry whose module fetches or vendors ONNX Runtime). Keep only
@@ -223,7 +228,7 @@ Verified during development (Linux):
   (apart from the added `ThirdPartyNotices.txt` and our external podspec);
   Objective-C source selection matches `assemble_objc_pod_package.py`, with the
   optional test spec intentionally omitted
-- packed `rn-af-identity-ocr@0.1.9` installed into a clean Expo 57 app with pnpm
+- packed `rn-af-identity-ocr@0.1.11` installed into a clean Expo 57 app with pnpm
 - `expo prebuild --platform ios` run twice on that app: Podfile byte-identical,
   exactly one generated block, one `onnxruntime-c` and one `onnxruntime-objc`
   declaration
