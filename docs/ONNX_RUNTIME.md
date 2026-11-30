@@ -240,13 +240,17 @@ Verified during development (Linux):
   podspecs
 - `npm pack` contents include both podspecs, `app.plugin.js`,
   `expo-module.config.json`, the main podspec, docs, models, and license
+- clean pod install against the public `ort-1.20.0` release assets on macOS
+  GitHub Actions (run 46382179052): `onnxruntime-c (1.20.0)` and
+  `onnxruntime-objc (1.20.0)` installed, their sources were present, and a
+  minimal iOS simulator app using `ORTEnv` compiled and linked successfully
+  against the shipped xcframework
 
-Not verified in this environment (no macOS, Ruby/CocoaPods, Xcode, EAS, or test
-devices):
+Remaining validation (not possible in this session):
 
-- `pod install` against the published release assets
-- Xcode device/simulator builds and link-time behavior
-- EAS Build
+- full Expo app iOS build on EAS
 - on-device OCR with the bundled models, including Persian/Pashto/Arabic text
+  on real identity documents
 
-These must be run on macOS/EAS before publishing.
+The remaining items need a full app build and real document images; the pod
+install and link path is verified.
