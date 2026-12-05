@@ -29,5 +29,5 @@ dependencies {
   // Live-photo face validation (~6 MB bundled model).
   implementation "com.google.mlkit:face-detection:16.1.7"
   // PP-OCRv5 arabic detection + recognition (~12 MB models in assets/).
-  implementation "com.microsoft.onnxruntime:onnxruntime-android:1.20.0"
+  implementation "com.microsoft.onnxruntime:onnxruntime-android:1.23.2"
 }
