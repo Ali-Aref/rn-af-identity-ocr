@@ -13,11 +13,14 @@ import {
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import {
+  classifyDocument,
   scanETazkiraBack,
   scanETazkiraFront,
   scanPaperTazkira,
   scanPassport,
   type AfDocumentType,
+  type DocumentClass,
+  type DocumentClassificationResult,
   type ScanResult,
 } from 'rn-af-identity-ocr';
 
@@ -29,13 +32,24 @@ const DOC_OPTIONS: { type: AfDocumentType; label: string; scan: (uri: string) =>
     { type: 'passport', label: 'Passport', scan: scanPassport },
   ];
 
+/** Classifier label -> scanner document type (`invalid` has no scanner). */
+const CLASS_TO_DOC: Record<Exclude<DocumentClass, 'invalid'>, AfDocumentType> = {
+  af_e_tazkira_front: 'e_tazkira_front',
+  af_e_tazkira_back: 'e_tazkira_back',
+  af_paper_tazkira: 'paper_tazkira',
+  af_passport_biodata: 'passport',
+};
+
+type DocSelection = AfDocumentType | 'auto';
+
 export default function App() {
   const cameraRef = useRef<CameraView>(null);
-  const [docType, setDocType] = useState<AfDocumentType>('e_tazkira_front');
+  const [docType, setDocType] = useState<DocSelection>('auto');
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [showCamera, setShowCamera] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [classification, setClassification] = useState<DocumentClassificationResult | null>(null);
   const [result, setResult] = useState<ScanResult | null>(null);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
 
@@ -43,6 +57,7 @@ export default function App() {
     setImageUri(uri);
     setResult(null);
     setError(null);
+    setClassification(null);
   };
 
   const onPickGallery = async () => {
@@ -86,17 +101,29 @@ export default function App() {
 
   const onScan = async () => {
     if (!imageUri) return;
-    const entry = DOC_OPTIONS.find((d) => d.type === docType);
-    if (!entry) return;
 
     setLoading(true);
     setError(null);
     setResult(null);
+    setClassification(null);
     try {
-      // const res = await entry.scan(imageUri)
-      const res = await scanETazkiraFront(imageUri, { manipulateColors: true })
+      let entry = DOC_OPTIONS.find((d) => d.type === docType);
+
+      if (docType === 'auto') {
+        const classified = await classifyDocument(imageUri);
+        setClassification(classified);
+        if (classified.label === 'invalid') {
+          setError('Classifier: not a supported document (invalid).');
+          return;
+        }
+        const detected = CLASS_TO_DOC[classified.label];
+        entry = DOC_OPTIONS.find((d) => d.type === detected);
+      }
+
+      if (!entry) return;
+      const res = await entry.scan(imageUri);
       setResult(res);
-      console.log({ result: res })
+      console.log({ result: res });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -110,16 +137,30 @@ export default function App() {
         <Text style={styles.header}>rn-af-identity-ocr</Text>
         <Text style={styles.sub}>
           Dual-engine OCR (PP-OCR Persian/Pashto / ML Kit·Vision Latin) with optional
-          native B&W. Pick a document type, then gallery or camera. Rebuild native after
-          engine changes.
+          native B&W. Leave type on Auto to classify the document first, or pick a scanner
+          manually. Rebuild native after engine changes.
         </Text>
 
         <Text style={styles.sectionLabel}>Document type</Text>
         <View style={styles.docRow}>
+          <Pressable
+            onPress={() => {
+              setDocType('auto');
+              setClassification(null);
+            }}
+            style={[styles.docChip, docType === 'auto' && styles.docChipActive]}
+          >
+            <Text style={[styles.docChipText, docType === 'auto' && styles.docChipTextActive]}>
+              Auto (classify)
+            </Text>
+          </Pressable>
           {DOC_OPTIONS.map((d) => (
             <Pressable
               key={d.type}
-              onPress={() => setDocType(d.type)}
+              onPress={() => {
+                setDocType(d.type);
+                setClassification(null);
+              }}
               style={[styles.docChip, docType === d.type && styles.docChipActive]}
             >
               <Text style={[styles.docChipText, docType === d.type && styles.docChipTextActive]}>
@@ -154,6 +195,20 @@ export default function App() {
 
         {loading ? <ActivityIndicator style={styles.spinner} /> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
+
+        {classification ? (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Classification</Text>
+            <Text>label: {classification.label}</Text>
+            {Object.entries(classification.scores)
+              .sort(([, a], [, b]) => b - a)
+              .map(([label, score]) => (
+                <Text key={label}>
+                  {label}: {(score * 100).toFixed(1)}%
+                </Text>
+              ))}
+          </View>
+        ) : null}
 
         {result ? (
           <View style={styles.card}>
