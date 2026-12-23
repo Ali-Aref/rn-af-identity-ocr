@@ -248,7 +248,8 @@ internal class DocumentClassifierEngine(private val context: Context) {
             val index = (row * IMAGE_SIZE + x) * 3 + c
             value += (horizontal[index].toInt() and 0xff) * axis.weights[i]
           }
-          val normalized = (clip8(value) / 255.0 - mean) / std
+          val pixel = clip8(value).toInt() and 0xff
+          val normalized = (pixel / 255.0 - mean) / std
           buffer.put(c * channelPlane + y * IMAGE_SIZE + x, normalized.toFloat())
         }
       }
