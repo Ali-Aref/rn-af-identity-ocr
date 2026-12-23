@@ -13,6 +13,7 @@ type RnAfIdentityOcrNativeModule = {
     imageUri: string,
     options?: FaceValidationOptions
   ): Promise<NativeFaceValidationResult>;
+  classifyDocumentAsync(imageUri: string): Promise<number[]>;
 };
 
 let nativeModule: RnAfIdentityOcrNativeModule | null = null;

@@ -6,6 +6,17 @@ import Vision
 
 public class RnAfIdentityOcrModule: Module {
   private var arabicEngine: ArabicOcrEngine?
+  private let classifierQueue = DispatchQueue(
+    label: "expo.modules.rnafidentityocr.classifier",
+    qos: .userInitiated
+  )
+  private var classifierEngine: DocumentClassifierEngine?
+
+  public override func willDestroy() {
+    classifierQueue.sync {
+      self.classifierEngine = nil
+    }
+  }
 
   public func definition() -> ModuleDefinition {
     Name("RnAfIdentityOcr")
@@ -94,6 +105,33 @@ public class RnAfIdentityOcrModule: Module {
       }
       return result
     }
+
+    AsyncFunction("classifyDocumentAsync") { (imageUri: String) -> [Double] in
+      guard !imageUri.isEmpty else {
+        throw Exception(
+          name: "ERR_IMAGE_LOAD",
+          description: "imageUri must be a non-empty string.",
+          code: "ERR_IMAGE_LOAD"
+        )
+      }
+
+      let image: UIImage
+      do {
+        image = try self.loadImage(from: imageUri)
+      } catch {
+        throw Exception(
+          name: "ERR_IMAGE_LOAD",
+          description: "Could not load image.",
+          code: "ERR_IMAGE_LOAD"
+        )
+      }
+
+      if self.classifierEngine == nil {
+        self.classifierEngine = try DocumentClassifierEngine()
+      }
+      return try self.classifierEngine!.classify(image: image)
+    }
+    .runOnQueue(classifierQueue)
   }
 
   /// Same path as af-identity-scanner Latin OCR.

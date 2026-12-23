@@ -20,6 +20,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -41,6 +42,9 @@ class RnAfIdentityOcrModule : Module() {
   private val arabicExecutor = Executors.newSingleThreadExecutor()
   private var arabicEngine: ArabicOcrEngine? = null
 
+  private val classifierExecutor = Executors.newSingleThreadExecutor()
+  private var classifierEngine: DocumentClassifierEngine? = null
+
   private fun arabic(): ArabicOcrEngine {
     val existing = arabicEngine
     if (existing != null) return existing
@@ -55,6 +59,11 @@ class RnAfIdentityOcrModule : Module() {
       arabicEngine?.close()
       arabicEngine = null
       arabicExecutor.shutdownNow()
+      classifierExecutor.execute {
+        classifierEngine?.close()
+        classifierEngine = null
+      }
+      classifierExecutor.shutdown()
     }
 
     AsyncFunction("recognizeAsync") { imageUri: String, options: Map<String, Any?>, promise: Promise ->
@@ -159,6 +168,33 @@ class RnAfIdentityOcrModule : Module() {
           bitmap?.takeIf { !it.isRecycled }?.recycle()
           promise.reject("ERR_FACE", "Face detection failed: ${e.message}", e)
         }
+    }
+
+    AsyncFunction("classifyDocumentAsync") { imageUri: String, promise: Promise ->
+      if (imageUri.isBlank()) {
+        promise.reject("ERR_IMAGE_LOAD", "imageUri must be a non-empty string", null)
+        return@AsyncFunction
+      }
+
+      try {
+        classifierExecutor.execute {
+          try {
+            val context = appContext.reactContext
+              ?: throw DocumentClassifierException("ERR_REACT_CONTEXT", "React context is unavailable")
+            val engine = classifierEngine ?: DocumentClassifierEngine(context).also {
+              classifierEngine = it
+            }
+            val logits = engine.classify(imageUri)
+            promise.resolve(logits)
+          } catch (e: DocumentClassifierException) {
+            promise.reject(e.code, e.message ?: "Document classification failed", e)
+          } catch (e: Exception) {
+            promise.reject("ERR_CLASSIFY", "Document classification failed", e)
+          }
+        }
+      } catch (e: RejectedExecutionException) {
+        promise.reject("ERR_CLASSIFY", "Document classifier is unavailable", e)
+      }
     }
   }
 

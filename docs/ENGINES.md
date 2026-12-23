@@ -10,6 +10,7 @@
 | `scanPaperTazkira` | `persian` | PP-OCRv5 (`arabic_PP-OCRv5_mobile_rec` — includes Persian/Pashto) |
 | `scanETazkiraBack` | `latin` | ML Kit (Android) / Vision (iOS) |
 | `scanPassport` | `latin` | ML Kit (Android) / Vision (iOS) |
+| `classifyDocument` | — | ONNX document classifier |
 
 `ScanOptions.manipulateColors` only toggles native B&W preprocess. It does **not** change which engine runs.
 
@@ -62,6 +63,19 @@ See `src/mrz/locate.ts` and `src/mrz/parse.ts`.
 
 
 There is no tessdata download flow. Latin coverage is fixed by ML Kit / Vision. Arabic coverage is fixed by the bundled PP-OCR arabic rec model and dict. Extending scripts means swapping or fine-tuning those models in a fork — not adding `.traineddata` packs.
+
+## Document classifier
+
+`classifyDocument(imageUri)` runs the bundled `documentClassifier.onnx` through the package's existing ONNX Runtime, with a separate lazily loaded session from the OCR sessions. It returns raw logits to TypeScript, where softmax and label mapping are applied once.
+
+- **Input:** `input`, float32 `[1, 3, 224, 224]`, NCHW
+- **Output:** `logits`, float32 `[1, 5]`
+- **Preprocessing:** apply orientation, RGB, direct antialiased bilinear resize to 224×224 (no crop), scale to `[0, 1]`, ImageNet normalize
+- **Labels:** `af_e_tazkira_front`, `af_e_tazkira_back`, `af_paper_tazkira`, `af_passport_biodata`, `invalid`
+- **Android:** `DocumentClassifierEngine.kt`, model in `android/src/main/assets/models/`
+- **iOS:** `DocumentClassifierEngine.swift` + `AfDocumentClassifierRunner`, model in `ios/models/`
+
+The model is loaded lazily and reused across calls. Decode, preprocessing, and inference run off the UI thread and honor image orientation. Unreadable images, missing models, inference failures, and malformed output reject the promise.
 
 ## Live photo face validation
 

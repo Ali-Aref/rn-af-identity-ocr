@@ -55,7 +55,8 @@
                runOptions:nil
                     error:error];
   if (!outputs) return nil;
-  return [outputs[@"fetch_name_0"] tensorDataWithError:error];
+  NSMutableData *borrowed = [outputs[@"fetch_name_0"] tensorDataWithError:error];
+  return borrowed ? [borrowed copy] : nil;
 }
 
 - (nullable NSData *)runRecWithNchw:(NSData *)nchw
@@ -82,7 +83,8 @@
     if (outTimeSteps) *outTimeSteps = shape[1].intValue;
     if (outClasses) *outClasses = shape[2].intValue;
   }
-  return [out tensorDataWithError:error];
+  NSMutableData *borrowed = [out tensorDataWithError:error];
+  return borrowed ? [borrowed copy] : nil;
 }
 
 @end

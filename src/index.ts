@@ -1,5 +1,6 @@
 import type {
   AfDocumentType,
+  DocumentClassificationResult,
   FaceValidationOptions,
   FaceValidationResult,
   NativeOcrResult,
@@ -13,6 +14,7 @@ import type {
   ScanResult,
 } from './RnAfIdentityOcr.types';
 import getRnAfIdentityOcrModule from './RnAfIdentityOcrModule';
+import { documentClassificationFromLogits } from './documentClassifier';
 import { locateMrz } from './mrz/locate';
 import { parseMrz } from './mrz/parse';
 import { normalizePersoArabicText } from './normalizePersoArabic';
@@ -152,12 +154,29 @@ export async function validateLivePhotoFace(
   return mod.detectFaceAsync(imageUri, options ?? {});
 }
 
+export async function classifyDocument(imageUri: string): Promise<DocumentClassificationResult> {
+  if (!imageUri || typeof imageUri !== 'string') {
+    throw new Error('rn-af-identity-ocr: imageUri must be a non-empty string');
+  }
+
+  const mod = getRnAfIdentityOcrModule();
+  if (typeof mod.classifyDocumentAsync !== 'function') {
+    throw new Error(
+      'rn-af-identity-ocr: classifyDocumentAsync is unavailable. Rebuild the native app after upgrading the package.'
+    );
+  }
+
+  const logits = await mod.classifyDocumentAsync(imageUri);
+  return documentClassificationFromLogits(logits);
+}
+
 const RnAfIdentityOcr = {
   scanETazkiraFront,
   scanETazkiraBack,
   scanPaperTazkira,
   scanPassport,
   validateLivePhotoFace,
+  classifyDocument,
   normalizePersoArabicText,
 };
 

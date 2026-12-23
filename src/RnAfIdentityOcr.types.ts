@@ -171,3 +171,15 @@ export type FaceValidationResult = {
 };
 
 export type NativeFaceValidationResult = FaceValidationResult;
+
+export type DocumentClass =
+  | 'af_e_tazkira_front'
+  | 'af_e_tazkira_back'
+  | 'af_paper_tazkira'
+  | 'af_passport_biodata'
+  | 'invalid';
+
+export type DocumentClassificationResult = {
+  label: DocumentClass;
+  scores: Record<DocumentClass, number>;
+};

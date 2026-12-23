@@ -25,6 +25,12 @@ class RnAfIdentityOcrModule extends NativeModule {
       'rn-af-identity-ocr: on-device face detection is not available on web. Use iOS or Android.'
     );
   }
+
+  async classifyDocumentAsync(_imageUri: string): Promise<number[]> {
+    throw new Error(
+      'rn-af-identity-ocr: on-device document classification is not available on web. Use iOS or Android.'
+    );
+  }
 }
 
 const Native = registerWebModule(RnAfIdentityOcrModule, 'RnAfIdentityOcrModule');
