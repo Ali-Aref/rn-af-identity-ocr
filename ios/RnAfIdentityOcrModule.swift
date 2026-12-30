@@ -325,12 +325,12 @@ public class RnAfIdentityOcrModule: Module {
 }
 
 private final class OcrException: Exception {
-  private let message: String
+  private let customMessage: String
   init(_ message: String) {
-    self.message = message
+    self.customMessage = message
     super.init()
   }
-  override var reason: String { message }
+  override var reason: String { customMessage }
 }
 
 private extension CGImagePropertyOrientation {
